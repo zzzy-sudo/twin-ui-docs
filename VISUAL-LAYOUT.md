@@ -13,7 +13,7 @@
 
 适用时沿用现有组合。不相关的数据分开成模块；只有一行的简单属性可以直接用 TwinDataRow。按原型确定阅读顺序，再用当前项目的真实字段替换样例数据。
 
-组件库网页的「孪生组合」示例与安装包共享 `examples/layout-recipes.jsx` 和同目录 CSS。将两个文件复制到业务源码，加载 `@twin/ui/styles.css`，在已有 TwinSurface 和侧栏内使用。样例导出 SnapshotTrend、CategoryBreakdown、RecordCards、ProgressAndEvents，均从复制的本地文件导入。
+组件库网页的「组合示例」示例与安装包共享 `examples/layout-recipes.jsx` 和同目录 CSS。将两个文件复制到业务源码，加载 `@twin/ui/styles.css`，在已有 TwinSurface 和侧栏内使用。样例导出 InlineMetrics、SnapshotTrend、CategoryBreakdown、RecordCards、ProgressAndEvents，均从复制的本地文件导入。
 
 以下为快照趋势的业务侧调用，单位为辆。其余样例接受 categories 或 records；分类记录包含 id/name/value/fill，明细记录包含 id/name/reference/detail/status/tone，也可传 statusClass 使用项目配色。
 
@@ -23,6 +23,24 @@ import {SnapshotTrend} from './layout-recipes'
 <SnapshotTrend title="园区车辆动态" caption="在园快照" unit="辆"
   parts={[{id:'waiting',name:'待装卸',value:6},{id:'loading',name:'正在装卸',value:9},{id:'other',name:'其他在园',value:3}]}
   seriesName="在园车辆" history={[{name:'08:00',v:11},{name:'09:00',v:18}]}/>
+```
+
+### 横排指标
+
+先看每一项内的名称和读数，再决定一行放几项。短摘要和明细入口在同一行读完，例如「在园 18 辆」「等待 6 辆」「装卸中 9 辆」。用内容区净宽判断，计入单位、箭头、按钮内边距与组间距。容纳不下时先把完整的一项移到下一行。单项仍放不下时再将名称放到数字上方，保持数字和单位相邻。
+
+- 单个核心汇总用 `TwinSummaryMetric` 默认横排。普通的名称靠左、数值靠右用 `TwinDataRow`，多列可直接放进 `TwinMetricGrid`。
+- 图表前后的两三项短读数参考「园区车辆动态」和「订单构成」。从随包样例复制 `InlineMetrics` 和 CSS，使用 `TwinFlow direction="row"` 让完整指标自动换行。名称 14px，普通数值 20px，单位 12px。提供 detail 时整项为可打开明细的按钮，箭头使用 lucide-react。
+- 需要背板、独立趋势或上下说明的核心指标用 `TwinMetricGrid` + `TwinMetric`。增加网格列数只改变卡片排列，不会改变卡片内的阅读方向。
+
+```jsx
+import {InlineMetrics} from './layout-recipes'
+
+<InlineMetrics unit="辆" items={[
+  {id:'onsite',name:'在园',value:18},
+  {id:'waiting',name:'等待',value:6},
+  {id:'loading',name:'装卸中',value:9},
+]}/>
 ```
 
 ## 指标、内容背板与状态
@@ -42,7 +60,7 @@ import {SnapshotTrend} from './layout-recipes'
 | 标题与操作 | TwinPanel 的 title、action；操作可用 TwinSegment 或 Button。contentLayout="composition" 时，省略标题和操作即可省去整行。长字符串标题保留完整文本和悬停提示。 |
 | 内容与分组 | TwinPanelContent、TwinFlow。垂直流为默认；direction="row" 放置同组控件，允许整体子项换行。spacing 取 tight / related / group / section，对应 4 / 8 / 16 / 24px。 |
 | 主次组 | TwinSplit 的 primary、secondary 接收节点。minPrimary/minSecondary 是非零有限逻辑像素，默认 180/120。两组最小宽度加 16px 能容纳时并排，多余宽度按 2:1 分配；否则次组移至下一行。 |
-| 指标与图例 | 同级指标放 TwinMetricGrid + TwinMetric；单个汇总用 TwinSummaryMetric，其 legend 接收名称和色值的二元组数组。单独图例可用 TwinLegend。 |
+| 指标与图例 | 独立指标卡放 TwinMetricGrid + TwinMetric，短分项见[横排指标](#横排指标)；单个汇总用 TwinSummaryMetric，其 legend 接收名称和色值的二元组数组。单独图例可用 TwinLegend。 |
 | 图表与列表 | TwinTrendChart、TwinBarChart、TwinDonutChart；TwinList 负责分页。TwinDataRow 使用 label、value、可选 detail，共用名称左对齐、值右对齐的行结构，支持状态文字和底部统计。 |
 | 内容分隔 | 信息组先用 gap，独立分隔用 TwinDivider。整体面板已自带模块分隔线。 |
 
@@ -53,7 +71,7 @@ import {SnapshotTrend} from './layout-recipes'
 | 层级 | 模块标题 16/500，核心指标 24/600，普通数值 20/500；正文 14/400，列表值 14/500，单位和辅助说明 12/400。颜色、单位与角色一致。 | 放大第一张同级卡片；把所有数值都当作核心指标。 |
 | 间距 | 数值和单位相隔 4px，同组 8px，独立组 16px，大组 24px。标题至内容固定 12px。用同一个父级管理相邻间距。 | 在父级 gap 外再叠加子项 margin。 |
 | 对齐 | 标题行高 28px，操作垂直居中。标题、主要数值、列表和 Y 轴刻度共用内容左边线。数值列靠右。 | 按文字长度逐项加偏移，把同一列数据推到不同位置。 |
-| 横向预算 | 384/440px 整体面板扣除两侧各 20px，预算分别为 344/400px。两组需要 200+145+16=361px 时，前者纵排、后者横排。 | 把单位或字号缩小以硬塞两列。 |
+| 横向预算 | 350/384/440px 整体面板扣除两侧各 20px，预算分别为 310/344/400px。两组需要 200+145+16=361px 时，前两档纵排，440px 横排。 | 把单位或字号缩小以硬塞两列。 |
 | 纵向预算 | 先预留标题 28px、标题间距 12px，再计入实际区域高度和组间距。选 auto 时内容决定高度。 | 把八模块样板的某一行高度用于所有页面。 |
 | 图表内部 | 汇总与图例通常成组，图例独占一行，组与绘图区留 16px。趋势只抽样刻度，密集柱图在绘图区内横向滚动；圆环按相邻行组和中心数值确定直径。 | 把长图例塞进画布，删除业务数据点来避免重叠。 |
 | 分组 | 将当前值和同口径比较值放在一起；明细结束后可用底部行说明真实统计范围。整体毛玻璃模块间用原有 20+1+20px 分隔。 | 每个区域都加线或卡片；把不同单位的值加总。 |
@@ -166,7 +184,7 @@ import { TwinDataRow } from '@twin/ui'
 
 ## 分析图表与入场动效
 
-在「组合示例」查看图表。瀑布流按可用宽度分列，验收须覆盖实际列宽以及 384 / 440px 两档参考面板。使用包根导出，挂在 TwinSurface 内。组件调用页及 API.md 提供逐图调用。双系列图将 TwinLegend 放在 TwinPanel（contentLayout="chart"）中、主图上方独立成行，按系列顺序标注本期和上期。图表使用当前主题的色阶，只有明确的告警阈值才启用警告和危险语义色。
+在「组合示例」查看图表。瀑布流按可用宽度分列，验收须覆盖实际列宽以及 350 / 384 / 440px 三档参考面板。使用包根导出，挂在 TwinSurface 内。组件调用页及 API.md 提供逐图调用。双系列图将 TwinLegend 放在 TwinPanel（contentLayout="chart"）中、主图上方独立成行，按系列顺序标注本期和上期。图表使用当前主题的色阶，只有明确的告警阈值才启用警告和危险语义色。
 
 | 阅读任务 | 组件与数据 |
 | --- | --- |
